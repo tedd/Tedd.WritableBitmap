@@ -72,7 +72,7 @@ public sealed class ViewModel : IDisposable
 
 ## Pixel contract
 
-- Every buffer uses `SKImageInfo.PlatformColorType`, four bytes per pixel, and premultiplied alpha. Use `FromRgba` or `FromColor` rather than assuming RGBA or BGRA byte order.
+- Every buffer uses `SKImageInfo.PlatformColorType`, four bytes per pixel, and premultiplied alpha. Use `FromRgba` or `FromColor` for individual pixels. To convert a row or frame of straight-alpha `SKColor` values, call `WriteableBitmap.FromColors(colors, write.Pixels)`. The destination must hold at least one pixel per color.
 - `Stride` is authoritative. Use `GetIndex(x, y)` when indexing a lease's `Pixels` span.
 - `TryBeginWrite()` is the safe concurrent path. Its stack-only lease adds no managed allocation. Cache `write.Pixels` once before a per-pixel loop; do not copy the lease, and do not use derived spans after it is disposed.
 - A leased back buffer may contain an older frame. Write every pixel required by the new frame; the fast path deliberately does not copy the current front buffer. Use the externally synchronized raw compatibility buffer when persistent partial updates are required.

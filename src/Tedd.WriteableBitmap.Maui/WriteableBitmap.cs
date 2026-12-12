@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using SkiaSharp;
 
 namespace Tedd.Maui;
@@ -223,6 +224,50 @@ public sealed class WriteableBitmap : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static uint FromColor(SKColor color) =>
         FromRgba(color.Red, color.Green, color.Blue, color.Alpha);
+
+    /// <summary>Converts straight-alpha Skia colors to native premultiplied pixels.</summary>
+    /// <remarks>
+    /// Writes the first <paramref name="colors"/>.Length pixels. The spans may start at
+    /// the same address for in-place conversion, but must otherwise be disjoint.
+    /// </remarks>
+    /// <exception cref="ArgumentException">The destination is too short or partially overlaps the input.</exception>
+    public static void FromColors(ReadOnlySpan<SKColor> colors, Span<uint> destination)
+    {
+        if (destination.Length < colors.Length)
+            throw new ArgumentException("Destination is too short.", nameof(destination));
+
+        var source = MemoryMarshal.Cast<SKColor, uint>(colors);
+        if (source.Overlaps(destination[..colors.Length], out var offset) && offset != 0)
+            throw new ArgumentException("Only in-place conversion permits overlap.", nameof(destination));
+
+        var i = 0;
+        if (Vector256.IsHardwareAccelerated && SKImageInfo.PlatformColorType == SKColorType.Bgra8888)
+        {
+            // SKColor stores 0xAARRGGBB. Split alternating bytes into independent 16-bit lanes.
+            var mask = Vector256.Create(0x00FF00FFu);
+            for (; i <= source.Length - Vector256<uint>.Count; i += Vector256<uint>.Count)
+            {
+                var color = Vector256.LoadUnsafe(ref MemoryMarshal.GetReference(source), (nuint)i);
+                var alpha = color >> 24;
+                var factors = (alpha | (alpha << 16)).AsUInt16();
+                var rb = Scale((color & mask).AsUInt16(), factors);
+                // Scale 255 by alpha to preserve the original alpha channel.
+                var ga = Scale((((color >> 8) & mask) | Vector256.Create(0x00FF0000u)).AsUInt16(), factors);
+                (rb.AsUInt32() | (ga.AsUInt32() << 8)).StoreUnsafe(
+                    ref MemoryMarshal.GetReference(destination), (nuint)i);
+            }
+        }
+
+        for (; i < colors.Length; i++)
+            destination[i] = FromColor(colors[i]);
+
+        static Vector256<ushort> Scale(Vector256<ushort> channels, Vector256<ushort> alpha)
+        {
+            // Round channel * alpha / 255 exactly. The largest intermediate is 65407.
+            var biased = channels * alpha + Vector256.Create((ushort)128);
+            return (biased + (biased >> 8)) >> 8;
+        }
+    }
 
     /// <summary>Packs a MAUI color into the native, premultiplied 32-bit layout.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
