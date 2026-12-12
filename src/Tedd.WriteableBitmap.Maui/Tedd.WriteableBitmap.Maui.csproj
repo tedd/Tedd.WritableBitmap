@@ -18,8 +18,8 @@
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <Version>1.1.1</Version>
-    <PackageReleaseNotes>Adds explicit .NET 10 and .NET 11 preview assets. Optimizes native span access, lease validation, circular buffer selection, premultiplied color packing, and repeated presentation with adaptive image caching. Includes archived BenchmarkDotNet comparisons and regression coverage.</PackageReleaseNotes>
+    <Version>1.2.0</Version>
+    <PackageReleaseNotes>FromColors converts spans of SKColor values to premultiplied native pixels. It supports in-place conversion and processes eight pixels at a time on Vector256-capable BGRA platforms.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>

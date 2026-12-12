@@ -1,4 +1,17 @@
-# Optimization measurements — 2026-09-03
+# Optimization measurements
+
+## MAUI 1.2.0 bulk conversion — 2026-12-12
+
+BenchmarkDotNet 0.15.8 on Windows 11, AMD Ryzen 9 5950X, .NET 10.0.16 x64, SDK 11.0.101. Each operation converts the same seeded mixed-alpha colors into a preallocated pixel buffer. Setup compares every output pixel. Neither method allocated managed memory during conversion.
+
+| Pixels | FromColor loop | FromColors | Speedup |
+| ---: | ---: | ---: | ---: |
+| 4,096 | 15.344 µs | 1.164 µs | 13.2× |
+| 2,073,600 | 6,812.607 µs | 599.873 µs | 11.4× |
+
+Speedups divide the mean loop time by the mean bulk time. Each case used one process, three warmups and ten measured iterations with a target of 250 ms each. These CPU timings exclude frame publication, drawing and display. See the [bulk report](results/maui-1.2.0/Tedd.Benchmarks.BulkColorBenchmarks-report-github.md) and [full suite](results/maui-1.2.0/).
+
+## Archived implementations — 2026-09-03
 
 Measurements use BenchmarkDotNet 0.15.8, .NET 10.0.11 x64, Windows 11 and an AMD Ryzen 9 5950X. All comparisons compile archived source with SDK 11.0.100-preview.7.26381.103. Numbers below are elapsed-time reductions, not increases in throughput. Confidence intervals and all parameter combinations remain in the linked reports.
 

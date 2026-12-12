@@ -12,6 +12,7 @@
     <Compile Include="Program.cs" />
     <Compile Include="*Benchmarks.cs" />
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+    <ProjectReference Include="../src/Tedd.WriteableBitmap.Maui/Tedd.WriteableBitmap.Maui.csproj" Aliases="Current" />
     <ProjectReference Include="archives/V00/V00.csproj" Aliases="V00" />
     <ProjectReference Include="archives/V01/V01.csproj" Aliases="V01" />
     <ProjectReference Include="archives/V02/V02.csproj" Aliases="V02" />

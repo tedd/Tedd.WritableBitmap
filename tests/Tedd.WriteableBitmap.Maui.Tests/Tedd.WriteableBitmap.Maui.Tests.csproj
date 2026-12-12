@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Tedd.WriteableBitmap.Maui\Tedd.WriteableBitmap.Maui.csproj" Condition="'$(BitmapArchive)' == ''" />
+    <Compile Remove="BulkColorTests.cs" Condition="'$(BitmapArchive)' != ''" />
     <ProjectReference Include="..\..\benchmarks\archives\$(BitmapArchive)\$(BitmapArchive).csproj" Condition="'$(BitmapArchive)' != ''" />
   </ItemGroup>
 

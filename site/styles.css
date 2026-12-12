@@ -141,6 +141,18 @@ h1 em { color: var(--aqua); font-style: normal; }
 .command-row button:hover, .command-row button:focus-visible, .code-head button:hover, .code-head button:focus-visible { color: #fff; border-color: #65d2c6; }
 .code-workbench pre { min-height: 410px; margin: 0; padding: 1.5rem; overflow: auto; color: #c7d5d8; font: 400 clamp(.72rem, .95vw, .87rem)/1.75 "Cascadia Code", Consolas, monospace; }
 
+.conversion { background: var(--soft); }
+.timings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr)); gap: 1.5rem; }
+.timings article { background: var(--panel); border: 1px solid var(--line); padding: clamp(1.2rem, 3vw, 2.5rem); }
+.timings h3 { margin: 0; font: 700 1.3rem var(--display); }
+.timings p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; margin: 1.25rem 0 .4rem; font-variant-numeric: tabular-nums; }
+.timings .bar { height: .75rem; background: var(--soft); }
+.timings .bar::before { content: ""; display: block; height: 100%; width: var(--elapsed, 100%); background: var(--muted); }
+.timings .bulk::before { background: var(--aqua); }
+.timings strong { color: var(--aqua-dark); }
+.measurement-note { max-width: 90ch; margin: 1.5rem 0 0; color: var(--ink); font-size: .9rem; }
+.measurement-note a { color: var(--aqua-dark); text-decoration: underline; }
+
 .support { background: #fff; }
 .support-heading { max-width: 1100px; margin-bottom: 4rem; }
 .support-table-wrap { overflow-x: auto; border: 1px solid var(--line); }

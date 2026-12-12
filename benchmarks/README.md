@@ -1,6 +1,6 @@
 # Performance experiments
 
-This project uses BenchmarkDotNet 0.15.8 and actual Skia allocations. Each comparison compiles two complete archived implementations into distinct assemblies, selected by C# extern aliases. Both run with the same compiler, .NET 10 runtime, dependency version and workload. Production source is copied from an accepted archive only after tests and measurements pass.
+This project uses BenchmarkDotNet 0.15.8 and actual Skia allocations. Historical comparisons compile two complete archived implementations into distinct assemblies, selected by C# extern aliases. The bulk color benchmark compares two APIs in the current MAUI library. Both run with the same compiler, .NET 10 runtime, dependency version and workload. Production source is copied from an accepted archive only after tests and measurements pass.
 
 ## Reproduce
 
@@ -11,7 +11,7 @@ From the repository root, on Windows with the SDK in `global.json` and both .NET
 ./benchmarks/Invoke-Benchmarks.ps1 -Filter '*Color*', '*Frame*'
 ```
 
-The script verifies archive SHA-256 manifests, runs all accepted archives against the current MAUI tests, runs the production MAUI/WPF tests on both runtimes, and then runs BenchmarkDotNet. It rejects missing benchmark measurements as well as process failures. Run one benchmark process at a time on an otherwise idle machine.
+The script verifies archive SHA-256 manifests, runs all accepted archives against the shared MAUI tests, runs the production MAUI/WPF tests on both runtimes, and then runs BenchmarkDotNet. It rejects missing benchmark measurements as well as process failures. Run one benchmark process at a time on an otherwise idle machine.
 
 For a measurement without repeating the test gate:
 
@@ -41,7 +41,7 @@ Every archive contains complete source, its own build project, and a SHA-256 man
 dotnet test tests/Tedd.WriteableBitmap.Maui.Tests -c Release -f net10.0 -p:BitmapArchive=V08
 ```
 
-The archived projects target .NET 10 to hold the runtime constant. Production projects include separate .NET 10 and .NET 11 assets. Unit tests also execute on .NET 11 Preview.
+The archived projects target .NET 10 to hold the runtime constant. Production projects include separate .NET 10 and .NET 11 assets. Production tests also execute on .NET 11. Only production includes the bulk color API tests.
 
 ## Workloads and limits
 
@@ -49,6 +49,7 @@ The archived projects target .NET 10 to hold the runtime constant. Production pr
 - `LeaseAccessBenchmarks`: repeatedly retrieve and use a lease's pixel span. Normal frame producers should still cache that span once.
 - `PublicationBenchmarks`: acquire, touch and publish frames with two, three or eight buffers.
 - `AcquisitionBenchmarks`: the same operation, isolating circular-index arithmetic in V07 versus V08.
+- `BulkColorBenchmarks` compares a loop over `FromColor` with one `FromColors` call for 4,096 and 2,073,600 mixed-alpha pixels. Setup verifies identical output. Both methods reuse preallocated buffers.
 - `ColorBenchmarks`: varied input colors with mixed, translucent or opaque alpha. Results return a checksum.
 - `DrawBenchmarks`: present an unchanged frame or publish before every presentation, at 32×32 and 1024×1024. The final comparison is V04 versus V07; earlier runs used V05 and V06.
 - `FrameBenchmarks`: generate every pixel, publish and draw 256×144 or 1920×1080 frames. It caches each lease span once and compares V00 with V08.
