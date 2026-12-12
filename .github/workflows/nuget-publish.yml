@@ -2,19 +2,19 @@ name: Build, test and publish NuGet
 
 on:
   push:
-    branches: [ main ]
+    branches: [main, deploy]
   pull_request:
-    branches: [ main ]
+    branches: [main, deploy]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: nuget-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build-test-publish:
+  build-test-pack:
 
     runs-on: windows-latest
     env:
@@ -88,14 +88,32 @@ jobs:
         name: nuget-packages
         path: artifacts/packages/*.*nupkg
         if-no-files-found: error
+
+  publish:
+    needs: build-test-pack
+    if: github.event_name == 'push' && github.ref == 'refs/heads/deploy'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+    - name: Download validated packages
+      uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+      with:
+        name: nuget-packages
+        path: artifacts/packages
+    - name: Sign in to NuGet.org with OIDC
+      id: login
+      uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+      with:
+        user: tedd
     - name: Publish WPF and MAUI to NuGet
-      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       shell: pwsh
       env:
-        NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
       run: |
         if ([string]::IsNullOrWhiteSpace($env:NUGET_API_KEY)) {
-          throw 'NUGET_API_KEY is not configured.'
+          throw 'NuGet trusted publishing returned no credential.'
         }
         $packages = @(Get-ChildItem artifacts/packages -Filter *.nupkg)
         if ($packages.Count -ne 2) { throw 'Expected both WPF and MAUI release packages.' }
@@ -103,8 +121,15 @@ jobs:
           dotnet nuget push $package.FullName --source https://api.nuget.org/v3/index.json --api-key $env:NUGET_API_KEY --skip-duplicate
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         }
+
+  tag:
+    needs: publish
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
     - name: Tag published versions
-      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       shell: pwsh
       run: |
         git fetch --tags origin
